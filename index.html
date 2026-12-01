@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Converter</title>
+  <style>
+    body {
+      font-family: monospace;
+      display: flex;
+      gap: 10px;
+      padding: 20px;
+      margin: 0;
+      height: 100vh;
+      box-sizing: border-box;
+      background: #121212;
+    }
+    textarea {
+      flex: 1;
+      height: 100%;
+      padding: 15px;
+      font-family: monospace;
+      font-size: 14px;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      border: 1px solid #333;
+      resize: none;
+      outline: none;
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body>
+  <textarea id="input" placeholder="Paste code here..."></textarea>
+  <textarea id="output" placeholder="Result..." readonly onclick="this.select()"></textarea>
+
+  <script>
+    const input = document.getElementById('input');
+    const output = document.getElementById('output');
+
+    function toBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    function fromBase64(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    input.addEventListener('input', () => {
+      const val = input.value.trim();
+      if (!val) {
+        output.value = '';
+        return;
+      }
+
+      const match = val.match(/atob\(\s*["']([A-Za-z0-9+/=]+)["']\s*\)/);
+
+      if (match) {
+        try {
+          output.value = fromBase64(match[1]);
+        } catch (e) {
+          output.value = '';
+        }
+      } else if (/^[A-Za-z0-9+/]+={0,2}$/.test(val) && val.length % 4 === 0 && !val.includes('<')) {
+        try {
+          output.value = fromBase64(val);
+        } catch (e) {
+          output.value = `<script data-cfasync="false">document.write(atob("${toBase64(val)}"));<\/script>`;
+        }
+      } else {
+        output.value = `<script data-cfasync="false">document.write(atob("${toBase64(val)}"));<\/script>`;
+      }
+    });
+  </script>
+</body>
+</html>
